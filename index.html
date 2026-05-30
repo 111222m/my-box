@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>轻盈食记 · AI营养分析助手</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'sans': ['"PingFang SC"', '"Microsoft YaHei"', '"Hiragino Sans GB"', '"Noto Sans SC"',
+                            'system-ui', '-apple-system', 'sans-serif'
+                        ],
+                    },
+                    colors: {
+                        'mint': {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            200: '#A7F3D0',
+                            300: '#6EE7B7',
+                            400: '#34D399',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065F46',
+                        },
+                        'warm': '#FAFAF9',
+                    },
+                    animation: {
+                        'bounce-in': 'bounceIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'fade-in-up': 'fadeInUp 0.5s ease-out forwards',
+                        'fade-in': 'fadeIn 0.4s ease-out forwards',
+                        'pop-in': 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'shimmer': 'shimmer 1.8s ease-in-out infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'confetti-1': 'confettiDrop 2.5s ease-out forwards',
+                        'confetti-2': 'confettiDrop 2.8s ease-out 0.15s forwards',
+                        'confetti-3': 'confettiDrop 3s ease-out 0.3s forwards',
+                        'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        bounceIn: {
+                            '0%': { transform: 'scale(0)', opacity: '0' },
+                            '50%': { transform: 'scale(1.12)' },
+                            '70%': { transform: 'scale(0.95)' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        popIn: {
+                            '0%': { transform: 'scale(0.5)', opacity: '0' },
+                            '80%': { transform: 'scale(1.08)' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        },
+                        confettiDrop: {
+                            '0%': { transform: 'translateY(-60px) rotate(0deg)', opacity: '1' },
+                            '70%': { opacity: '1' },
+                            '100%': { transform: 'translateY(105vh) rotate(720deg)', opacity: '0' },
+                        },
+                        pulseSoft: {
+                            '0%, 100%': { transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(16,185,129,0.35)' },
+                            '50%': { transform: 'scale(1.04)', boxShadow: '0 0 0 18px rgba(16,185,129,0)' },
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --safe-bottom: env(safe-area-inset-bottom, 16px);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        input,
+        textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+
+        body {
+            background: #f5f3ef;
+            background-image:
+                radial-gradient(ellipse at 30% 8%, rgba(16, 185, 129, 0.07) 0%, transparent 55%),
+                radial-gradient(ellipse at 75% 92%, rgba(253, 186, 116, 0.06) 0%, transparent 55%),
+                radial-gradient(ellipse at 50% 50%, rgba(16, 185, 129, 0.03) 0%, transparent 70%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 0;
+            margin: 0;
+        }
+
+        @media (min-width: 480px) {
+            body {
+                padding: 16px;
+                align-items: center;
+            }
+        }
+
+        /* 主卡片 */
+        #appCard {
+            width: 100%;
+            max-width: 420px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: #FAFAF9;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 20px 60px rgba(0, 0, 0, 0.1);
+        }
+        @media (min-width: 480px) {
+            #appCard {
+                min-height: auto;
+                height: 92vh;
+                height: 92dvh;
+                max-height: 900px;
+                border-radius: 32px;
+                overflow: hidden;
+            }
+        }
+
+        /* 内容滚动区 */
+        #mainContent {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 80px;
+            scroll-behavior: smooth;
+        }
+        #mainContent::-webkit-scrollbar {
+            width: 3px;
+        }
+        #mainContent::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #mainContent::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 10px;
+        }
+
+        /* 底部导航 */
+        #bottomNav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(0, 0, 0, 0.06);
+            padding: 6px 12px calc(6px + var(--safe-bottom));
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 40;
+            height: auto;
+            min-height: 60px;
+        }
+        @media (min-width: 480px) {
+            #bottomNav {
+                position: sticky;
+                bottom: 0;
+                padding-bottom: 8px;
+                border-radius: 0 0 32px 32px;
+            }
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 8px 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            min-width: 64px;
+            min-height: 44px;
+            justify-content: center;
+            color: #9ca3af;
+            font-size: 0.7rem;
+            font-weight: 500;
+            position: relative;
+        }
+        .nav-item.active {
+            color: #10B981;
+            font-weight: 700;
+        }
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background: #10B981;
+            border-radius: 0 0 6px 6px;
+        }
+        .nav-item .nav-icon {
+            font-size: 1.35rem;
+            transition: transform 0.25s ease;
+        }
+        .nav-item.active .nav-icon {
+            transform: scale(1.15);
+        }
+
+        /* 上传区 */
+        .upload-zone {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2.5px dashed #d1d5db;
+            background: #fafaf9;
+        }
+        .upload-zone:hover,
+        .upload-zone:active {
+            border-color: #10B981;
+            background: #ECFDF5;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(16, 185, 129, 0.12);
+        }
+        .upload-zone.has-image {
+            border-style: solid;
+            border-color: #10B981;
+            background: #fff;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* 交通灯 */
+        .traffic-dot {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            font-size: 1.8rem;
+            color: #fff;
+            transition: all 0.4s ease;
+        }
+        .traffic-dot.green {
+            background: #10B981;
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.18), 0 8px 32px rgba(16, 185, 129, 0.2);
+        }
+        .traffic-dot.yellow {
+            background: #f59e0b;
+            box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.2), 0 8px 32px rgba(245, 158, 11, 0.2);
+        }
+        .traffic-dot.red {
+            background: #F43F5E;
+            box-shadow: 0 0 0 8px rgba(244, 63, 94, 0.2), 0 8px 32px rgba(244, 63, 94, 0.2);
+        }
+
+        /* 撒花粒子 */
+        .confetti-particle {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* 加载动画 */
+        .loader-ring {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #e5e7eb;
+            border-top-color: #10B981;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* 结果卡片渐变条 */
+        .result-divider {
+            height: 3px;
+            background: linear-gradient(90deg, #10B981, #34D399, #FDBA74, #F43F5E);
+            border-radius: 0 0 12px 12px;
+            opacity: 0.7;
+        }
+
+        /* 覆盖层 */
+        .overlay-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 80;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        /* 心愿卡片悬浮 */
+        .wish-card {
+            transition: all 0.3s ease;
+        }
+        .wish-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== 主应用卡片 ========== -->
+    <div id="appCard">
+
+        <!-- ===== 头部 ===== -->
+        <header class="px-5 pt-5 pb-3 flex-shrink-0 z-30 relative">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-200 flex-shrink-0">
+                    <span class="text-xl">🥗</span>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-gray-800 tracking-tight leading-tight">
+                        轻盈食记
+                    </h1>
+                    <p class="text-xs text-gray-400 font-medium">AI营养小侦探，帮你吃出好身材 ✨</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===== 主内容区 ===== -->
+        <div id="mainContent">
+
+            <!-- ==================== 分析页面 ==================== -->
+            <section id="pageAnalyze" class="px-5 pb-4">
+                <!-- 上传区 -->
+                <div id="uploadZoneWrapper" class="mb-4">
+                    <div class="upload-zone relative rounded-2xl flex flex-col items-center justify-center py-10 px-4 text-center transition-all"
+                    id="uploadZone"
+                    onclick="document.getElementById('foodImageInput').click()"
+                    style="min-height: 180px;">
+                    <input type="file" id="foodImageInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(this)">
+                    <!-- 占位内容 -->
+                    <div id="uploadPlaceholder" class="flex flex-col items-center gap-3">
+                        <div class="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center animate-float">
+                            <i class="fa-solid fa-camera text-emerald-400 text-2xl"></i>
+                        </div>
+                        <div>
+                            <span class="text-sm font-semibold text-gray-700 block">点击拍照或选择照片</span>
+                            <span class="text-xs text-gray-400 mt-0.5 block">拍摄你的美食，让AI帮你分析</span>
+                        </div>
+                    </div>
+                    <!-- 图片预览 -->
+                    <img id="foodImagePreview" src="" alt="食物照片" class="absolute inset-0 w-full h-full object-cover hidden rounded-2xl" loading="lazy">
+                    <!-- 成功标记 -->
+                    <div id="uploadCheckBadge" class="absolute top-3 right-3 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center shadow-md z-10 hidden">
+                        <i class="fa-solid fa-check text-white text-xs"></i>
+                    </div>
+                    <!-- 重新选择覆盖层 -->
+                    <div id="uploadOverlay" class="absolute inset-0 bg-black/0 hover:bg-black/20 transition-all duration-300 flex items-center justify-center opacity-0 hover:opacity-100 z-10 hidden rounded-2xl">
+                        <span class="text-white text-xs font-semibold bg-black/50 px-3 py-1.5 rounded-full">
+                            <i class="fa-solid fa-arrow-rotate-right mr-1"></i> 重新选择
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 菜品名称输入 -->
+            <div class="mb-3">
+                <label class="text-xs font-semibold text-gray-500 mb-1.5 block">
+                    <i class="fa-solid fa-tag mr-1 text-emerald-400"></i>菜品名称 <span class="text-gray-300 font-normal">（选填）</span>
+                </label>
+                <input type="text" id="foodNameInput"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all"
+                placeholder="例如：红烧牛肉面、蔬菜沙拉...">
+            </div>
+
+            <!-- 主要成分输入 -->
+            <div class="mb-4">
+                <label class="text-xs font-semibold text-gray-500 mb-1.5 block">
+                    <i class="fa-solid fa-list-ul mr-1 text-emerald-400"></i>主要成分 <span class="text-gray-300 font-normal">（选填，帮助更精准分析）</span>
+                </label>
+                <input type="text" id="foodIngredientsInput"
+                class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all"
+                placeholder="例如：牛肉、面条、青菜、辣椒油...">
+            </div>
+
+            <!-- 分析按钮 -->
+            <button id="analyzeBtn"
+            class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold text-base rounded-2xl shadow-lg shadow-emerald-200 hover:shadow-xl hover:shadow-emerald-300 transition-all duration-300 active:scale-[0.97] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100"
+            onclick="startAnalysis()" disabled>
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            ✨ 分析这道菜
+        </button>
+        <p id="uploadHint" class="text-xs text-gray-400 text-center mt-2.5">📷 请先上传食物照片</p>
+
+        <!-- 加载状态 -->
+        <div id="loadingState" class="hidden mt-5 bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center">
+            <div class="loader-ring mx-auto mb-4"></div>
+            <p class="text-gray-700 font-semibold text-sm mb-1" id="loadingText">正在端详你的美食…</p>
+            <p class="text-xs text-gray-400" id="loadingSubtext">AI视觉分析中</p>
+            <div class="mt-4 h-1.5 bg-gray-100 rounded-full overflow-hidden w-full max-w-xs mx-auto">
+                <div class="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full animate-pulse"
+                style="width: 60%;"></div>
+            </div>
+        </div>
+
+        <!-- 分析结果区 -->
+        <div id="resultSection" class="hidden mt-4 space-y-3">
+            <!-- 结果将动态填充 -->
+        </div>
+    </section>
+
+    <!-- ==================== 日记页面 ==================== -->
+    <section id="pageDiary" class="px-5 pb-4 hidden">
+        <!-- 统计排行榜 -->
+        <div id="statsPanel" class="mb-4 hidden">
+            <h3 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                <span>🏆</span> 菜品出现次数排行
+            </h3>
+            <div id="statsList" class="space-y-2"></div>
+        </div>
+        <!-- 历史记录列表 -->
+        <div id="diaryList" class="space-y-3">
+            <div id="diaryEmpty" class="text-center py-12">
+                <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-book-open text-gray-300 text-2xl"></i>
+                </div>
+                <p class="text-sm text-gray-400 font-medium">还没有饮食记录</p>
+                <p class="text-xs text-gray-300 mt-1">去分析一道美食吧～</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 心愿箱页面 ==================== -->
+    <section id="pageWish" class="px-5 pb-4 hidden">
+        <!-- 抽奖按钮 -->
+        <button id="drawBtn"
+        class="w-full py-3.5 bg-gradient-to-r from-orange-400 to-rose-400 text-white font-bold text-base rounded-2xl shadow-lg shadow-orange-200 hover:shadow-xl hover:shadow-orange-300 transition-all duration-300 active:scale-[0.97] flex items-center justify-center gap-2 mb-4 disabled:opacity-50 disabled:cursor-not-allowed"
+        onclick="drawWish()" disabled>
+        <i class="fa-solid fa-shuffle"></i>
+        🎲 抽一个奖励自己
+    </button>
+    <!-- 添加心愿按钮 -->
+    <button
+    class="w-full py-3 bg-white border-2 border-dashed border-gray-200 text-gray-500 font-semibold text-sm rounded-2xl hover:border-emerald-400 hover:text-emerald-500 hover:bg-emerald-50 transition-all duration-300 flex items-center justify-center gap-2 mb-4"
+    onclick="openAddWishModal()">
+    <i class="fa-solid fa-plus-circle"></i>
+    添加心愿美食
+</button>
+<!-- 心愿列表 -->
+<div id="wishList" class="space-y-3">
+    <div id="wishEmpty" class="text-center py-10">
+        <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
+            <i class="fa-solid fa-gift text-gray-300 text-2xl"></i>
+        </div>
+        <p class="text-sm text-gray-400 font-medium">还没有心愿美食</p>
+        <p class="text-xs text-gray-300 mt-1">把想吃的东西记下来，以后抽奖奖励自己～</p>
+    </div>
+</div>
+</section>
+</div>
+
+<!-- ===== 底部导航 ===== -->
+<nav id="bottomNav">
+    <div class="nav-item active" data-page="analyze" onclick="switchPage('analyze')">
+        <span class="nav-icon">🔍</span>
+        <span>分析</span>
+    </div>
+    <div class="nav-item" data-page="diary" onclick="switchPage('diary')">
+        <span class="nav-icon">📒</span>
+        <span>日记</span>
+    </div>
+    <div class="nav-item" data-page="wish" onclick="switchPage('wish')">
+        <span class="nav-icon">🎁</span>
+        <span>心愿箱</span>
+    </div>
+</nav>
+</div>
+
+<!-- ========== 模态弹窗容器 ========== -->
+<div id="modalContainer"></div>
+
+<!-- ========== 撒花容器 ========== -->
+<div id="confettiContainer" style="position:fixed;inset:0;pointer-events:none;z-index:999;"></div>
+
+<script>
+    (function() {
+        // ==================== Supabase 配置 ====================
+        const SUPABASE_URL = 'https://irogjfarjjzhjmenuazu.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_pK0VTXlfbo39d2yFKQ5kKg_QfoDJSbt';
+        
+        // 初始化 Supabase 客户端
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // ==================== 全局状态 ====================
+        const state = {
+            currentPage: 'analyze',
+            foodImageDataUrl: null,
+            currentAnalysisResult: null, // 当前分析结果（用于展示和保存）
+            isAnalyzing: false,
+        };
+
+        // ==================== 存储键名 ====================
+        const STORAGE_DIARY = 'qingying_diary_records';
+        const STORAGE_WISH = 'qingying_wish_list';
+
+        // ==================== DOM引用 ====================
+        const $ = (sel) => document.querySelector(sel);
+        const $$ = (sel) => document.querySelectorAll(sel);
+
+        const appCard = $('#appCard');
+        const mainContent = $('#mainContent');
+        const bottomNav = $('#bottomNav');
+        const uploadZone = $('#uploadZone');
+        const foodImageInput = $('#foodImageInput');
+        const foodImagePreview = $('#foodImagePreview');
+        const uploadPlaceholder = $('#uploadPlaceholder');
+        const uploadCheckBadge = $('#uploadCheckBadge');
+        const uploadOverlay = $('#uploadOverlay');
+        const uploadHint = $('#uploadHint');
+        const analyzeBtn = $('#analyzeBtn');
+        const foodNameInput = $('#foodNameInput');
+        const foodIngredientsInput = $('#foodIngredientsInput');
+        const loadingState = $('#loadingState');
+        const resultSection = $('#resultSection');
+        const pageAnalyze = $('#pageAnalyze');
+        const pageDiary = $('#pageDiary');
+        const pageWish = $('#pageWish');
+        const diaryList = $('#diaryList');
+        const diaryEmpty = $('#diaryEmpty');
+        const statsPanel = $('#statsPanel');
+        const statsList = $('#statsList');
+        const wishList = $('#wishList');
+        const wishEmpty = $('#wishEmpty');
+        const drawBtn = $('#drawBtn');
+        const modalContainer = $('#modalContainer');
+        const confettiContainer = $('#confettiContainer');
+        const loadingText = $('#loadingText');
+        const loadingSubtext = $('#loadingSubtext');
+
+        // ==================== 图片压缩 ====================
+        function compressImage(dataUrl, maxWidth = 400, quality = 0.7) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = function() {
+                    if (img.width <= maxWidth) {
+                        resolve(dataUrl);
+                        return;
+                    }
+                    const canvas = document.createElement('canvas');
+                    const ratio = maxWidth / img.width;
+                    canvas.width = maxWidth;
+                    canvas.height = Math.round(img.height * ratio);
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.onerror = function() {
+                    resolve(dataUrl);
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // ==================== 图片上传处理 ====================
+        window.handleImageUpload = async function(input) {
+            const file = input.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('请选择图片文件', 'error');
+                input.value = '';
+                return;
+            }
+            if (file.size > 25 * 1024 * 1024) {
+                showToast('图片不能超过25MB', 'error');
+                input.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const rawDataUrl = e.target.result;
+                // 压缩图片
+                const compressed = await compressImage(rawDataUrl, 400, 0.7);
+                state.foodImageDataUrl = compressed;
+                foodImagePreview.src = compressed;
+                foodImagePreview.classList.remove('hidden');
+                uploadPlaceholder.classList.add('hidden');
+                uploadCheckBadge.classList.remove('hidden');
+                uploadOverlay.classList.remove('hidden');
+                uploadZone.classList.add('has-image');
+                uploadHint.innerHTML =
+                    '<span class="text-emerald-500 font-semibold">✅ 照片已就绪</span>';
+                updateAnalyzeButton();
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        };
+
+        // ==================== 更新分析按钮状态 ====================
+        function updateAnalyzeButton() {
+            const hasImage = !!state.foodImageDataUrl;
+            analyzeBtn.disabled = !hasImage || state.isAnalyzing;
+            if (hasImage && !state.isAnalyzing) {
+                uploadHint.innerHTML =
+                '<span class="text-emerald-500 font-semibold">✅ 照片已就绪，点击下方按钮开始分析</span>';
+            } else if (!hasImage) {
+                uploadHint.innerHTML = '<span class="text-gray-400">📷 请先上传食物照片</span>';
+            }
+        }
+
+        // ==================== 开始分析 ====================
+        window.startAnalysis = function() {
+            if (state.isAnalyzing) return;
+            if (!state.foodImageDataUrl) {
+                shakeElement(uploadZone);
+                showToast('请先上传食物照片哦～', 'error');
+                return;
+            }
+
+            state.isAnalyzing = true;
+            analyzeBtn.disabled = true;
+            analyzeBtn.classList.add('opacity-60');
+            resultSection.classList.add('hidden');
+            resultSection.innerHTML = '';
+            loadingState.classList.remove('hidden');
+            uploadHint.innerHTML =
+            '<span class="text-emerald-500 font-semibold">🔬 AI正在分析中...</span>';
+
+            // 滚动到加载区
+            loadingState.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // 模拟加载步骤
+            const loadingSteps = [
+                { text: '正在端详你的美食…', sub: 'AI视觉分析中', delay: 0 },
+                { text: '识别食材构成…', sub: '深度学习模型推理中', delay: 500 },
+                { text: '计算营养数据…', sub: '卡路里与宏量营养素估算', delay: 1100 },
+                { text: '生成个性化建议…', sub: '结合减肥目标优化推荐', delay: 1700 },
+                { text: '✨ 分析完成！', sub: '马上为你揭晓结果', delay: 2300 },
+            ];
+
+            const stepTimers = [];
+            loadingSteps.forEach((step) => {
+                const t = setTimeout(() => {
+                    loadingText.textContent = step.text;
+                    loadingSubtext.textContent = step.sub;
+                }, step.delay);
+                stepTimers.push(t);
+            });
+
+            // 总模拟时间约2.8秒
+            const totalDelay = 2800;
+            setTimeout(() => {
+                // 清除步骤定时器
+                stepTimers.forEach(t => clearTimeout(t));
+                loadingText.textContent = '✨ 分析完成！';
+                loadingSubtext.textContent = '马上为你揭晓结果';
+
+                setTimeout(() => {
+                    loadingState.classList.add('hidden');
+                    state.isAnalyzing = false;
+                    analyzeBtn.disabled = false;
+                    analyzeBtn.classList.remove('opacity-60');
+                    updateAnalyzeButton();
+
+                    // 生成并展示结果
+                    const result = generateAnalysisResult();
+                    state.currentAnalysisResult = result;
+                    renderAnalysisResult(result);
+                    resultSection.classList.remove('hidden');
+                    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                    // 自动保存到历史记录
+                    saveToDiary(result);
+
+                    uploadHint.innerHTML =
+                        '<span class="text-gray-400 text-xs">📷 可重新上传照片再次分析</span>';
+                }, 300);
+            }, totalDelay);
+        };
+
+        // ==================== 生成分析结果（模拟AI） ====================
+        function generateAnalysisResult() {
+            const foodName = foodNameInput.value.trim() || '未知菜品';
+            const ingredientsStr = foodIngredientsInput.value.trim();
+            const ingredients = ingredientsStr ? ingredientsStr.split(/[,，、\s]+/).filter(Boolean) : [];
+
+            // 根据成分关键词调整卡路里
+            let baseCalories = 350 + Math.floor(Math.random() * 500); // 350-850
+            const highCalKeywords = ['炸', '油', '炒', '煎', '肥', '奶油', '芝士', '奶酪', '糖', '酱', '红烧', '卤', '烤鸭',
+            '五花'];
+            const lowCalKeywords = ['蒸', '煮', '生', '沙拉', '清汤', '白灼', '凉拌', '蔬菜', '豆腐', '菌菇', '海带'];
+
+            const ingredientsLower = ingredientsStr.toLowerCase();
+            let calModifier = 0;
+            highCalKeywords.forEach(k => { if (ingredientsLower.includes(k)) calModifier += 60; });
+            lowCalKeywords.forEach(k => { if (ingredientsLower.includes(k)) calModifier -= 50; });
+            const estimatedCalories = Math.max(180, Math.min(950, baseCalories + calModifier));
+
+            // 确定等级
+            let level, levelLabel, levelEmoji;
+            if (estimatedCalories < 400) {
+                level = 'green';
+                levelLabel = '轻盈';
+                levelEmoji = '😊';
+            } else if (estimatedCalories < 700) {
+                level = 'yellow';
+                levelLabel = '适中';
+                levelEmoji = '⚡';
+            } else {
+                level = 'red';
+                levelLabel = '热量较高';
+                levelEmoji = '🔥';
+            }
+
+            // 宏量营养素
+            const protein = Math.round(estimatedCalories * (0.15 + Math.random() * 0.2) / 4);
+            const carbs = Math.round(estimatedCalories * (0.35 + Math.random() * 0.25) / 4);
+            const fat = Math.round(estimatedCalories * (0.2 + Math.random() * 0.2) / 9);
+
+            // 生成文案
+            const goodPoints = generateGoodPoints(ingredients, estimatedCalories, level);
+            const badPoints = generateBadPoints(ingredients, estimatedCalories, level);
+            const missingNutrients = generateMissingNutrients(ingredients, estimatedCalories);
+            const visionNote = generateVisionNote(ingredients, estimatedCalories, foodName);
+            const weightLossAdvice = generateWeightLossAdvice(estimatedCalories, level, ingredients);
+
+            return {
+                foodName,
+                ingredients: ingredientsStr,
+                imageDataUrl: state.foodImageDataUrl,
+                date: new Date().toISOString(),
+                calories: Math.round(estimatedCalories),
+                protein,
+                carbs,
+                fat,
+                level,
+                levelLabel,
+                levelEmoji,
+                goodPoints,
+                badPoints,
+                missingNutrients,
+                visionNote,
+                weightLossAdvice,
+            };
+        }
+
+        function generateGoodPoints(ingredients, calories, level) {
+            const templates = [];
+            if (ingredients.some(i => ['鸡', '鱼', '虾', '牛', '蛋', '豆腐', '豆'].some(k => i.includes(k)))) {
+                templates.push('这道菜里的优质蛋白质是维持肌肉的好帮手，让你在瘦身期间也能保持紧致线条，不会松松垮垮！');
+            }
+            if (ingredients.some(i => ['蔬菜', '青菜', '菠菜', '西兰花', '番茄', '黄瓜', '菌菇', '海带'].some(k => i.includes(k)))) {
+                templates.push('蔬菜的加入带来了宝贵的膳食纤维和维生素，帮助肠道蠕动，让减肥之路更顺畅。');
+            }
+            if (calories < 400) {
+                templates.push('整体热量控制得相当不错，属于轻盈餐食，对保持身材非常友好。');
+            }
+            if (ingredients.some(i => ['蒸', '煮', '清汤', '白灼'].some(k => i.includes(k)))) {
+                templates.push('烹饪方式很健康！少油烹饪大大降低了隐藏热量，是聪明吃货的选择。');
+            }
+            if (templates.length === 0) {
+                templates.push('这道菜为你提供了日常所需的能量，适量享用完全没问题。');
+                templates.push('食物多样化是健康饮食的基础，你已经在享受美食的路上啦。');
+            }
+            // 随机选2-3条
+            return shuffleArray(templates).slice(0, Math.min(3, templates.length));
+        }
+
+        function generateBadPoints(ingredients, calories, level) {
+            const templates = [];
+            if (ingredients.some(i => ['炸', '油', '炒', '煎', '肥', '奶油', '芝士', '酱'].some(k => i.includes(k)))) {
+                templates.push('烹饪中可能隐藏了不少油脂，这些"隐形热量"容易让你在不知不觉中摄入超标，第二天体重秤可能就不太友好了。');
+            }
+            if (calories >= 700) {
+                templates.push('这道菜热量密度偏高，如果搭配米饭一起吃，一餐可能就占了全天热量预算的大半。');
+            }
+            if (!ingredients.some(i => ['蔬菜', '青菜', '菠菜', '西兰花', '番茄', '黄瓜', '菌菇', '海带', '生菜'].some(k => i
+                .includes(k)))) {
+                templates.push('蔬菜类食材偏少，膳食纤维不足容易导致饱腹感下降，下午可能更容易嘴馋哦。');
+            }
+            if (ingredients.some(i => ['面', '饭', '粉', '饼', '面包', '馒头'].some(k => i.includes(k))) && calories > 500) {
+                templates.push('精致碳水比例可能偏高了，它们消化快、升糖快，容易让你饭后犯困还饿得快。');
+            }
+            if (templates.length === 0) {
+                templates.push('注意调味品中可能含有较多的钠，容易引起水肿，让体重暂时性上涨。');
+                templates.push('如果这餐蔬菜偏少，记得下一餐多补一些绿叶蔬菜来平衡哦。');
+            }
+            return shuffleArray(templates).slice(0, Math.min(3, templates.length));
+        }
+
+        function generateMissingNutrients(ingredients, calories) {
+            const missing = [];
+            if (!ingredients.some(i => ['蔬菜', '青菜', '菠菜', '西兰花', '番茄', '黄瓜', '菌菇', '海带', '生菜', '胡萝卜'].some(k => i
+                .includes(k)))) {
+                missing.push('🥬 膳食纤维和维生素C明显不足，长期缺乏会让肠道偷懒、皮肤变差');
+            }
+            if (!ingredients.some(i => ['鱼', '虾', '海带', '紫菜', '核桃', '亚麻'].some(k => i.includes(k)))) {
+                missing.push('🐟 Omega-3脂肪酸可能不足，它对减少炎症、维持心血管健康很重要');
+            }
+            if (!ingredients.some(i => ['奶', '豆', '豆腐', '豆浆', '芝士', '酸奶'].some(k => i.includes(k)))) {
+                missing.push('🥛 钙质来源偏少，长期来看骨骼健康需要更多关注');
+            }
+            if (missing.length === 0) {
+                missing.push('💧 记得多喝水！充足的水分是代谢脂肪的重要催化剂');
+                missing.push('🌰 可以适当补充一些坚果，获取优质脂肪和微量元素');
+            }
+            return missing.slice(0, 3);
+        }
+
+        function generateVisionNote(ingredients, calories, foodName) {
+            const notes = [
+                `我看到"${foodName}"在盘子里闪闪发光～如果能让蔬菜和主食各占一半，那简直就是完美的一餐！`,
+                `嘿，我注意到这道菜的颜色搭配还不错，不过深绿色蔬菜再多一些就更棒了，它们可是"刮油小能手"。`,
+                `从视觉上看，这道菜挺诱人的！但AI小侦探提醒你：眼睛满足的同时，也要让身体轻盈哦。`,
+                `盘中的美味我已经扫描完毕～下次不妨试试把白米饭换成杂粮饭，营养翻倍还不容易胖。`,
+            ];
+            if (calories >= 700) {
+                notes.push(
+                    `这顿饭的能量密度看起来不低呢～如果你今天运动量不大的话，晚餐记得自动"减负"一下，让身体有足够的时间消耗掉这些热量。`);
+            }
+            return shuffleArray(notes)[0];
+        }
+
+        function generateWeightLossAdvice(calories, level, ingredients) {
+            const advices = [];
+            if (level === 'red' || calories >= 700) {
+                advices.push(
+                    '今天这顿热量不低，建议晚餐选择蒸蔬菜+杂粮饭的轻食组合，给身体一个"缓冲期"。想象一下明天早上起床时，镜子里的你会感谢今晚的克制——小腹更平坦，精神也更饱满！');
+            } else if (level === 'yellow') {
+                advices.push(
+                    '这餐属于中等热量，如果能在晚餐时增加一份绿叶蔬菜沙拉（少酱汁），再搭配适量粗粮，明天的你会感觉更轻盈、更有活力。保持这样均衡的节奏，好身材自然水到渠成～');
+            } else {
+                advices.push(
+                    '很棒！这餐轻盈又健康。保持这样的饮食习惯，你的身体会越来越"懂你"——新陈代谢更高效、精力更充沛。想象一下穿上心仪的衣服时那种自信的感觉，是不是很期待？');
+            }
+            if (!ingredients.some(i => ['蔬菜', '青菜', '菠菜', '西兰花'].some(k => i.includes(k)))) {
+                advices.push('另外，今天蔬菜摄入偏少，晚餐记得把蔬菜"加满"！多吃绿叶菜不仅热量低，还能让你更有饱腹感，是减肥路上最忠实的伙伴。');
+            }
+            return advices.join(' ');
+        }
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        // ==================== 渲染分析结果 ====================
+        function renderAnalysisResult(result) {
+            const levelColors = {
+                green: { bg: 'bg-emerald-50', border: 'border-emerald-200', dotClass: 'green', dotEmoji: result
+                        .levelEmoji },
+                yellow: { bg: 'bg-amber-50', border: 'border-amber-200', dotClass: 'yellow', dotEmoji: result
+                        .levelEmoji },
+                red: { bg: 'bg-rose-50', border: 'border-rose-200', dotClass: 'red', dotEmoji: result.levelEmoji },
+            };
+            const lc = levelColors[result.level];
+
+            const html = `
+                <!-- 营养概览卡片 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 animate-fade-in-up">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-400 font-semibold uppercase tracking-wider">估算摄入</p>
+                            <p class="text-4xl sm:text-5xl font-black text-gray-800 mt-1">${result.calories}</p>
+                            <p class="text-sm text-gray-500">千卡 · ${result.levelLabel}</p>
+                        </div>
+                        <div class="traffic-dot ${lc.dotClass} animate-bounce-in flex-shrink-0">
+                            ${lc.dotEmoji}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-4">
+                        <div class="bg-emerald-50 rounded-xl p-3 text-center">
+                            <p class="text-xs text-gray-500 font-medium">蛋白质</p>
+                            <p class="text-lg font-bold text-gray-800">${result.protein}g</p>
+                        </div>
+                        <div class="bg-amber-50 rounded-xl p-3 text-center">
+                            <p class="text-xs text-gray-500 font-medium">碳水</p>
+                            <p class="text-lg font-bold text-gray-800">${result.carbs}g</p>
+                        </div>
+                        <div class="bg-rose-50 rounded-xl p-3 text-center">
+                            <p class="text-xs text-gray-500 font-medium">脂肪</p>
+                            <p class="text-lg font-bold text-gray-800">${result.fat}g</p>
+                        </div>
+                    </div>
+                    <div class="result-divider mt-3"></div>
+                </div>
+
+                <!-- 好处与亮点 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 animate-fade-in-up" style="animation-delay:0.08s;">
+                    <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2 mb-3">
+                        <span class="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center">✅</span>
+                        好处与亮点
+                    </h4>
+                    <ul class="space-y-2">
+                        ${result.goodPoints.map(p => `
+                            <li class="flex items-start gap-2 text-sm text-gray-600 leading-relaxed">
+                                <span class="text-emerald-500 mt-0.5 flex-shrink-0">🌟</span>
+                                <span>${p}</span>
+                            </li>`).join('')}
+                    </ul>
+                </div>
+
+                <!-- 潜在不足 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-100 animate-fade-in-up" style="animation-delay:0.14s;">
+                    <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2 mb-3">
+                        <span class="w-7 h-7 rounded-full bg-rose-100 flex items-center justify-center">⚠️</span>
+                        潜在不足与风险
+                    </h4>
+                    <ul class="space-y-2">
+                        ${result.badPoints.map(p => `
+                            <li class="flex items-start gap-2 text-sm text-gray-600 leading-relaxed">
+                                <span class="text-rose-400 mt-0.5 flex-shrink-0">•</span>
+                                <span>${p}</span>
+                            </li>`).join('')}
+                    </ul>
+                </div>
+
+                <!-- 缺失营养 -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-amber-100 animate-fade-in-up" style="animation-delay:0.2s;">
+                    <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2 mb-3">
+                        <span class="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center">🔍</span>
+                        缺失营养提醒
+                    </h4>
+                    <ul class="space-y-2">
+                        ${result.missingNutrients.map(p => `
+                            <li class="flex items-start gap-2 text-sm text-gray-600 leading-relaxed">
+                                <span>${p}</span>
+                            </li>`).join('')}
+                    </ul>
+                </div>
+
+                <!-- AI视觉小记 -->
+                <div class="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-2xl p-5 shadow-sm border border-emerald-200 animate-fade-in-up" style="animation-delay:0.26s;">
+                    <p class="text-sm text-gray-700 leading-relaxed italic">
+                        <span class="text-lg mr-1">👀</span> ${result.visionNote}
+                    </p>
+                </div>
+
+                <!-- 减肥畅想 -->
+                <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-5 shadow-sm border border-orange-200 animate-fade-in-up relative overflow-hidden" style="animation-delay:0.32s;">
+                    <div class="absolute -top-4 -right-4 w-16 h-16 rounded-full bg-orange-200/30"></div>
+                    <div class="relative z-10">
+                        <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2 mb-3">
+                            <span>💪</span> 轻松减肥 · 畅想时刻
+                        </h4>
+                        <p class="text-sm text-gray-700 leading-relaxed">${result.weightLossAdvice}</p>
+                    </div>
+                </div>
+
+                <!-- 重新分析按钮 -->
+                <button onclick="resetAnalysisUI()" class="w-full py-3 bg-white border-2 border-gray-200 text-gray-500 font-semibold text-sm rounded-2xl hover:border-emerald-400 hover:text-emerald-500 transition-all duration-300 flex items-center justify-center gap-2 animate-fade-in-up" style="animation-delay:0.38s;">
+                    <i class="fa-solid fa-arrow-rotate-left"></i> 重新分析
+                </button>
+            `;
+            resultSection.innerHTML = html;
+        }
+
+        // ==================== 重新分析 ====================
+        window.resetAnalysisUI = function() {
+            resultSection.classList.add('hidden');
+            resultSection.innerHTML = '';
+            state.currentAnalysisResult = null;
+            state.foodImageDataUrl = null;
+            foodImagePreview.src = '';
+            foodImagePreview.classList.add('hidden');
+            uploadPlaceholder.classList.remove('hidden');
+            uploadCheckBadge.classList.add('hidden');
+            uploadOverlay.classList.add('hidden');
+            uploadZone.classList.remove('has-image');
+            foodNameInput.value = '';
+            foodIngredientsInput.value = '';
+            updateAnalyzeButton();
+            uploadHint.innerHTML = '<span class="text-gray-400">📷 请先上传食物照片</span>';
+            pageAnalyze.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+
+        // ==================== 保存到历史记录 ====================
+        async function saveToDiary(result) {
+            try {
+                // 先保存到 Supabase
+                const { error } = await supabaseClient
+                    .from('diary_records')
+                    .insert({
+                        food_name: result.foodName,
+                        ingredients: result.ingredients,
+                        image_data_url: result.imageDataUrl,
+                        date: result.date,
+                        calories: result.calories,
+                        protein: result.protein,
+                        carbs: result.carbs,
+                        fat: result.fat,
+                        level: result.level,
+                        level_label: result.levelLabel,
+                        level_emoji: result.levelEmoji,
+                        good_points: result.goodPoints,
+                        bad_points: result.badPoints,
+                        missing_nutrients: result.missingNutrients,
+                        vision_note: result.visionNote,
+                        weight_loss_advice: result.weightLossAdvice,
+                    });
+
+                if (error) {
+                    console.warn('Supabase保存失败，使用localStorage:', error.message);
+                    // 降级到localStorage
+                    saveToDiaryLocal(result);
+                } else {
+                    console.log('📒 记录已保存到Supabase');
+                }
+
+                // 同时保存到localStorage作为缓存
+                saveToDiaryLocal(result);
+            } catch (e) {
+                console.warn('保存失败:', e);
+                saveToDiaryLocal(result);
+            }
+        }
+
+        // 本地保存（降级方案）
+        function saveToDiaryLocal(result) {
+            try {
+                const records = getDiaryRecordsLocal();
+                const record = {
+                    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                    foodName: result.foodName,
+                    ingredients: result.ingredients,
+                    imageDataUrl: result.imageDataUrl,
+                    date: result.date,
+                    calories: result.calories,
+                    protein: result.protein,
+                    carbs: result.carbs,
+                    fat: result.fat,
+                    level: result.level,
+                    levelLabel: result.levelLabel,
+                    levelEmoji: result.levelEmoji,
+                    goodPoints: result.goodPoints,
+                    badPoints: result.badPoints,
+                    missingNutrients: result.missingNutrients,
+                    visionNote: result.visionNote,
+                    weightLossAdvice: result.weightLossAdvice,
+                };
+                records.unshift(record);
+                const trimmed = records.slice(0, 50);
+                localStorage.setItem(STORAGE_DIARY, JSON.stringify(trimmed));
+                console.log('📒 记录已保存到localStorage，当前共', trimmed.length, '条');
+            } catch (e) {
+                console.warn('localStorage存储空间不足:', e);
+            }
+        }
+
+        // 从localStorage获取记录
+        function getDiaryRecordsLocal() {
+            try {
+                const raw = localStorage.getItem(STORAGE_DIARY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        // 从Supabase获取记录
+        async function getDiaryRecords() {
+            try {
+                const { data, error } = await supabaseClient
+                    .from('diary_records')
+                    .select('*')
+                    .order('date', { ascending: false })
+                    .limit(50);
+
+                if (error) {
+                    console.warn('Supabase获取失败，使用localStorage:', error.message);
+                    return getDiaryRecordsLocal();
+                }
+
+                // 转换字段名
+                const records = data.map(item => ({
+                    id: item.id,
+                    foodName: item.food_name,
+                    ingredients: item.ingredients,
+                    imageDataUrl: item.image_data_url,
+                    date: item.date,
+                    calories: item.calories,
+                    protein: item.protein,
+                    carbs: item.carbs,
+                    fat: item.fat,
+                    level: item.level,
+                    levelLabel: item.level_label,
+                    levelEmoji: item.level_emoji,
+                    goodPoints: item.good_points,
+                    badPoints: item.bad_points,
+                    missingNutrients: item.missing_nutrients,
+                    visionNote: item.vision_note,
+                    weightLossAdvice: item.weight_loss_advice,
+                }));
+
+                // 更新localStorage缓存
+                localStorage.setItem(STORAGE_DIARY, JSON.stringify(records));
+                return records;
+            } catch (e) {
+                console.warn('获取记录失败:', e);
+                return getDiaryRecordsLocal();
+            }
+        }
+
+        // ==================== 渲染日记页面 ====================
+        async function renderDiaryPage() {
+            const records = await getDiaryRecords();
+            if (records.length === 0) {
+                diaryEmpty.classList.remove('hidden');
+                statsPanel.classList.add('hidden');
+                // 清除列表中的其他内容
+                diaryList.querySelectorAll('.diary-card').forEach(el => el.remove());
+                return;
+            }
+            diaryEmpty.classList.add('hidden');
+
+            // 渲染统计
+            renderStats(records);
+
+            // 渲染列表
+            diaryList.querySelectorAll('.diary-card').forEach(el => el.remove());
+            records.forEach((record, index) => {
+                const card = document.createElement('div');
+                card.className =
+                    'diary-card bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex gap-3 cursor-pointer hover:shadow-md transition-all active:scale-[0.98]';
+                card.style.animationDelay = `${index * 0.04}s`;
+                card.classList.add('animate-fade-in-up');
+                card.onclick = function() { openDiaryDetail(record); };
+
+                const dateStr = new Date(record.date).toLocaleDateString('zh-CN', {
+                    month: 'short',
+                    day: 'numeric',
+                    weekday: 'short'
+                });
+                const timeStr = new Date(record.date).toLocaleTimeString('zh-CN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const levelColorMap = {
+                    green: 'text-emerald-500 bg-emerald-50',
+                    yellow: 'text-amber-500 bg-amber-50',
+                    red: 'text-rose-500 bg-rose-50',
+                };
+
+                card.innerHTML = `
+                    <div class="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+                        <img src="${record.imageDataUrl}" alt="${record.foodName}" class="w-full h-full object-cover" loading="lazy">
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-bold text-gray-800 text-sm truncate">${record.foodName}</h4>
+                            <span class="text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0 ${levelColorMap[record.level] || 'text-gray-500 bg-gray-100'}">${record.levelEmoji} ${record.calories}千卡</span>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-1">${dateStr} · ${timeStr}</p>
+                        <p class="text-xs text-gray-500 mt-1.5 truncate">${record.visionNote?.slice(0, 40) || ''}...</p>
+                    </div>
+                    <button class="text-gray-300 hover:text-rose-400 transition-colors flex-shrink-0 self-center p-2" onclick="event.stopPropagation(); deleteDiaryRecord('${record.id}')" title="删除">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                `;
+                diaryList.appendChild(card);
+            });
+        }
+
+        function renderStats(records) {
+            // 按菜品名称统计
+            const nameCount = {};
+            records.forEach(r => {
+                const name = r.foodName || '未知菜品';
+                nameCount[name] = (nameCount[name] || 0) + 1;
+            });
+            const sorted = Object.entries(nameCount).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+            if (sorted.length === 0) {
+                statsPanel.classList.add('hidden');
+                return;
+            }
+            statsPanel.classList.remove('hidden');
+            const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣'];
+            const maxCount = sorted[0][1];
+
+            statsList.innerHTML = sorted.map((entry, i) => {
+                const [name, count] = entry;
+                const barWidth = Math.max(10, Math.round((count / maxCount) * 100));
+                return `
+                    <div class="flex items-center gap-2 text-sm">
+                        <span class="text-base flex-shrink-0 w-7 text-center">${medals[i] || '📌'}</span>
+                        <span class="font-medium text-gray-700 truncate flex-shrink-0 max-w-[120px]">${name}</span>
+                        <div class="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-full transition-all duration-500 flex items-center justify-end pr-2" style="width:${barWidth}%;">
+                                <span class="text-[10px] text-white font-bold">${count}次</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.deleteDiaryRecord = async function(id) {
+            if (!confirm('确定删除这条记录吗？')) return;
+            
+            // 从Supabase删除
+            const { error } = await supabaseClient
+                .from('diary_records')
+                .delete()
+                .eq('id', id);
+
+            if (error) {
+                console.warn('Supabase删除失败:', error.message);
+            } else {
+                console.log('📒 记录已从Supabase删除');
+            }
+
+            // 从localStorage删除
+            const records = getDiaryRecordsLocal().filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_DIARY, JSON.stringify(records));
+            
+            renderDiaryPage();
+            showToast('记录已删除', 'info');
+        };
+
+        window.openDiaryDetail = function(record) {
+            const levelColors = {
+                green: { dotClass: 'green', dotEmoji: record.levelEmoji },
+                yellow: { dotClass: 'yellow', dotEmoji: record.levelEmoji },
+                red: { dotClass: 'red', dotEmoji: record.levelEmoji },
+            };
+            const lc = levelColors[record.level] || levelColors['yellow'];
+
+            const html = `
+                <div class="overlay-backdrop" onclick="if(event.target===this)closeModal()">
+                    <div class="bg-white rounded-3xl w-full max-w-sm max-h-[85vh] overflow-y-auto shadow-2xl animate-pop-in" onclick="event.stopPropagation()">
+                        <div class="sticky top-0 bg-white z-10 px-5 pt-5 pb-3 flex items-center justify-between border-b border-gray-100">
+                            <h3 class="font-bold text-gray-800">📋 分析详情</h3>
+                            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors">
+                                <i class="fa-solid fa-xmark text-gray-500 text-sm"></i>
+                            </button>
+                        </div>
+                        <div class="p-5 space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-16 h-16 rounded-xl overflow-hidden bg-gray-100 flex-shrink-0">
+                                    <img src="${record.imageDataUrl}" alt="${record.foodName}" class="w-full h-full object-cover">
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800">${record.foodName}</h4>
+                                    <p class="text-xs text-gray-400">${new Date(record.date).toLocaleString('zh-CN')}</p>
+                                </div>
+                                <div class="traffic-dot ${lc.dotClass} flex-shrink-0 ml-auto" style="width:48px;height:48px;font-size:1.2rem;">${lc.dotEmoji}</div>
+                            </div>
+                            <div class="bg-gray-50 rounded-xl p-4 text-center">
+                                <span class="text-3xl font-black text-gray-800">${record.calories}</span>
+                                <span class="text-sm text-gray-500 ml-1">千卡 · ${record.levelLabel}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="bg-emerald-50 rounded-xl p-2 text-center"><span class="text-xs text-gray-500">蛋白</span><span class="text-sm font-bold text-gray-800 block">${record.protein}g</span></div>
+                                <div class="bg-amber-50 rounded-xl p-2 text-center"><span class="text-xs text-gray-500">碳水</span><span class="text-sm font-bold text-gray-800 block">${record.carbs}g</span></div>
+                                <div class="bg-rose-50 rounded-xl p-2 text-center"><span class="text-xs text-gray-500">脂肪</span><span class="text-sm font-bold text-gray-800 block">${record.fat}g</span></div>
+                            </div>
+                            ${record.goodPoints?.length ? `
+                            <div class="bg-emerald-50/50 rounded-xl p-4">
+                                <p class="text-xs font-bold text-emerald-600 mb-2">✅ 好处与亮点</p>
+                                ${record.goodPoints.map(p => `<p class="text-xs text-gray-600 mb-1">🌟 ${p}</p>`).join('')}
+                            </div>` : ''}
+                            ${record.badPoints?.length ? `
+                            <div class="bg-rose-50/50 rounded-xl p-4">
+                                <p class="text-xs font-bold text-rose-500 mb-2">⚠️ 潜在不足</p>
+                                ${record.badPoints.map(p => `<p class="text-xs text-gray-600 mb-1">• ${p}</p>`).join('')}
+                            </div>` : ''}
+                            ${record.missingNutrients?.length ? `
+                            <div class="bg-amber-50/50 rounded-xl p-4">
+                                <p class="text-xs font-bold text-amber-600 mb-2">🔍 缺失营养</p>
+                                ${record.missingNutrients.map(p => `<p class="text-xs text-gray-600 mb-1">${p}</p>`).join('')}
+                            </div>` : ''}
+                            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-4">
+                                <p class="text-xs text-gray-700 italic">👀 ${record.visionNote || ''}</p>
+                            </div>
+                            <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-4">
+                                <p class="text-xs font-bold text-orange-600 mb-1">💪 减肥畅想</p>
+                                <p class="text-xs text-gray-700 leading-relaxed">${record.weightLossAdvice || ''}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            modalContainer.innerHTML = html;
+            document.body.style.overflow = 'hidden';
+        };
+
+        // ==================== 心愿箱功能 ====================
+        function getWishList() {
+            try {
+                const raw = localStorage.getItem(STORAGE_WISH);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveWishList(list) {
+            localStorage.setItem(STORAGE_WISH, JSON.stringify(list));
+        }
+
+        window.openAddWishModal = function() {
+            const html = `
+                <div class="overlay-backdrop" onclick="if(event.target===this)closeModal()">
+                    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl animate-pop-in p-5" onclick="event.stopPropagation()">
+                        <h3 class="font-bold text-gray-800 mb-4 text-center">✨ 添加心愿美食</h3>
+                        <label class="text-xs font-semibold text-gray-500 mb-1.5 block">美食名称 <span class="text-rose-400">*</span></label>
+                        <input type="text" id="wishNameInput" class="w-full px-4 py-3 rounded-xl border border-gray-200 bg-white text-sm text-gray-800 placeholder-gray-300 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 transition-all mb-3" placeholder="例如：提拉米苏、火锅...">
+                        <label class="text-xs font-semibold text-gray-500 mb-1.5 block">图片 <span class="text-gray-300 font-normal">（选填）</span></label>
+                        <div class="flex gap-2 mb-4">
+                            <button onclick="document.getElementById('wishImageInput').click()" class="flex-1 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-500 hover:bg-emerald-50 hover:border-emerald-300 transition-all">
+                                <i class="fa-solid fa-camera mr-1"></i> 拍照/选图
+                            </button>
+                            <input type="file" id="wishImageInput" accept="image/*" capture="environment" class="hidden" onchange="handleWishImage(this)">
+                        </div>
+                        <div id="wishImagePreviewContainer" class="hidden mb-3">
+                            <img id="wishImagePreview" src="" class="w-full h-32 object-cover rounded-xl">
+                        </div>
+                        <button onclick="confirmAddWish()" class="w-full py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-bold rounded-2xl shadow-lg shadow-emerald-200 hover:shadow-xl transition-all active:scale-[0.97]">
+                            <i class="fa-solid fa-heart mr-1"></i> 加入心愿清单
+                        </button>
+                    </div>
+                </div>
+            `;
+            modalContainer.innerHTML = html;
+            document.body.style.overflow = 'hidden';
+            // 存储临时图片数据
+            window._tempWishImage = null;
+        };
+
+        window.handleWishImage = async function(input) {
+            const file = input.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                const compressed = await compressImage(e.target.result, 300, 0.6);
+                window._tempWishImage = compressed;
+                const preview = document.getElementById('wishImagePreview');
+                const container = document.getElementById('wishImagePreviewContainer');
+                if (preview && container) {
+                    preview.src = compressed;
+                    container.classList.remove('hidden');
+                }
+            };
+            reader.readAsDataURL(file);
+            input.value = '';
+        };
+
+        window.confirmAddWish = function() {
+            const nameInput = document.getElementById('wishNameInput');
+            const name = nameInput?.value?.trim();
+            if (!name) {
+                showToast('请输入美食名称哦～', 'error');
+                return;
+            }
+            const wishList = getWishList();
+            wishList.push({
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                name,
+                imageDataUrl: window._tempWishImage || null,
+                date: new Date().toISOString(),
+            });
+            saveWishList(wishList);
+            window._tempWishImage = null;
+            closeModal();
+            renderWishPage();
+            showToast('心愿已加入！💝', 'info');
+        };
+
+        window.drawWish = function() {
+            const wishList = getWishList();
+            if (wishList.length === 0) {
+                showToast('还没有心愿美食，先去添加吧～', 'error');
+                return;
+            }
+            const randomIndex = Math.floor(Math.random() * wishList.length);
+            const winner = wishList[randomIndex];
+
+            // 移除该项
+            wishList.splice(randomIndex, 1);
+            saveWishList(wishList);
+            renderWishPage();
+
+            // 撒花动画
+            spawnConfetti();
+
+            // 弹窗展示中奖结果
+            const html = `
+                <div class="overlay-backdrop" onclick="if(event.target===this)closeModal()">
+                    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl animate-pop-in p-6 text-center" onclick="event.stopPropagation()">
+                        <div class="text-5xl mb-3 animate-bounce-in">🎉</div>
+                        <h3 class="font-extrabold text-xl text-gray-800 mb-2">恭喜中奖！</h3>
+                        <p class="text-sm text-gray-500 mb-3">你的奖励是：</p>
+                        <div class="bg-gradient-to-r from-amber-100 to-orange-100 rounded-2xl p-4 mb-4">
+                            <span class="text-3xl font-black text-orange-600">${winner.name}</span>
+                        </div>
+                        ${winner.imageDataUrl ? `<img src="${winner.imageDataUrl}" class="w-full h-40 object-cover rounded-xl mb-3">` : ''}
+                        <p class="text-xs text-gray-400 mb-4">快去享受吧，这是你应得的奖励！💖</p>
+                        <button onclick="closeModal()" class="w-full py-3 bg-gradient-to-r from-orange-400 to-rose-400 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition-all active:scale-[0.97]">
+                            太棒了！
+                        </button>
+                    </div>
+                </div>
+            `;
+            modalContainer.innerHTML = html;
+            document.body.style.overflow = 'hidden';
+        };
+
+        function renderWishPage() {
+            const wishList = getWishList();
+            drawBtn.disabled = wishList.length === 0;
+            if (wishList.length === 0) {
+                wishEmpty.classList.remove('hidden');
+                wishList.querySelectorAll('.wish-card').forEach(el => el.remove());
+                return;
+            }
+            wishEmpty.classList.add('hidden');
+            wishList.querySelectorAll('.wish-card').forEach(el => el.remove());
+            wishList.forEach((wish, index) => {
+                const card = document.createElement('div');
+                card.className =
+                    'wish-card bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex items-center gap-3';
+                card.style.animationDelay = `${index * 0.04}s`;
+                card.classList.add('animate-fade-in-up');
+                card.innerHTML = `
+                    <div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+                        ${wish.imageDataUrl
+                            ? `<img src="${wish.imageDataUrl}" alt="${wish.name}" class="w-full h-full object-cover" loading="lazy">`
+                            : `<div class="w-full h-full flex items-center justify-center text-2xl">🍽️</div>`}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-bold text-gray-800 text-sm truncate">${wish.name}</h4>
+                        <p class="text-xs text-gray-400">${new Date(wish.date).toLocaleDateString('zh-CN')}</p>
+                    </div>
+                    <button onclick="deleteWish('${wish.id}')" class="text-gray-300 hover:text-rose-400 transition-colors p-2 flex-shrink-0" title="删除">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                `;
+                wishList.appendChild(card);
+            });
+        }
+
+        window.deleteWish = function(id) {
+            const wishList = getWishList().filter(w => w.id !== id);
+            saveWishList(wishList);
+            renderWishPage();
+            showToast('已移除心愿', 'info');
+        };
+
+        // ==================== 撒花动画 ====================
+        function spawnConfetti() {
+            const colors = ['#10B981', '#FDBA74', '#F43F5E', '#fbbf24', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316',
+            '#84cc16'];
+            const fragment = document.createDocumentFragment();
+            for (let i = 0; i < 60; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'confetti-particle';
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const size = 6 + Math.random() * 12;
+                const left = 30 + Math.random() * 40;
+                const delay = Math.random() * 0.5;
+                const duration = 2 + Math.random() * 2.5;
+                particle.style.cssText = `
+                    background:${color};
+                    width:${size}px;
+                    height:${size * (0.5 + Math.random())}px;
+                    left:${left}%;
+                    top:-30px;
+                    animation: confettiDrop ${duration}s ease-out ${delay}s forwards;
+                    border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+                    transform:rotate(${Math.random() * 360}deg);
+                `;
+                fragment.appendChild(particle);
+            }
+            confettiContainer.appendChild(fragment);
+            setTimeout(() => {
+                confettiContainer.innerHTML = '';
+            }, 3500);
+        }
+
+        // ==================== 页面切换 ====================
+        window.switchPage = async function(page) {
+            state.currentPage = page;
+            // 更新导航
+            $$('.nav-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.page === page);
+            });
+            // 切换页面
+            pageAnalyze.classList.toggle('hidden', page !== 'analyze');
+            pageDiary.classList.toggle('hidden', page !== 'diary');
+            pageWish.classList.toggle('hidden', page !== 'wish');
+
+            if (page === 'diary') {
+                await renderDiaryPage();
+            }
+            if (page === 'wish') {
+                renderWishPage();
+            }
+            if (page === 'analyze') {
+                updateAnalyzeButton();
+            }
+            mainContent.scrollTop = 0;
+        };
+
+        // ==================== 模态弹窗 ====================
+        window.closeModal = function() {
+            modalContainer.innerHTML = '';
+            document.body.style.overflow = '';
+            window._tempWishImage = null;
+        };
+
+        // ==================== Toast提示 ====================
+        function showToast(message, type = 'info') {
+            const existing = document.querySelector('.toast-notification');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.className =
+                'toast-notification fixed top-4 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-xl text-sm font-semibold text-white transition-all duration-300';
+            toast.style.background = type === 'error' ? '#F43F5E' : '#10B981';
+            toast.style.animation = 'fadeInUp 0.35s ease-out forwards';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -12px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2200);
+        }
+
+        // ==================== 抖动动画 ====================
+        function shakeElement(el) {
+            el.style.animation = 'none';
+            el.offsetHeight;
+            el.style.animation = 'shake 0.5s ease-in-out';
+            setTimeout(() => { el.style.animation = ''; }, 500);
+        }
+
+        // 添加shake关键帧
+        const shakeStyle = document.createElement('style');
+        shakeStyle.textContent = `
+            @keyframes shake {
+                0%,100% { transform:translateX(0); }
+                20% { transform:translateX(-6px); }
+                40% { transform:translateX(6px); }
+                60% { transform:translateX(-4px); }
+                80% { transform:translateX(4px); }
+            }
+        `;
+        document.head.appendChild(shakeStyle);
+
+        // ==================== 初始化 ====================
+        function init() {
+            updateAnalyzeButton();
+            renderWishPage();
+            // 默认显示分析页
+            switchPage('analyze');
+        }
+
+        // ==================== 拖拽上传支持 ====================
+        uploadZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.style.borderColor = '#10B981';
+            this.style.backgroundColor = '#ECFDF5';
+        });
+        uploadZone.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!this.classList.contains('has-image')) {
+                this.style.borderColor = '#d1d5db';
+                this.style.backgroundColor = '#fafaf9';
+            }
+        });
+        uploadZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!this.classList.contains('has-image')) {
+                this.style.borderColor = '#d1d5db';
+                this.style.backgroundColor = '#fafaf9';
+            }
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const dt = new DataTransfer();
+                dt.items.add(files[0]);
+                foodImageInput.files = dt.files;
+                handleImageUpload(foodImageInput);
+            }
+        });
+
+        // ==================== 启动应用 ====================
+        init();
+        console.log('🥗 轻盈食记 · AI营养分析助手 已就绪！');
+        console.log('📸 拍照分析 | 📒 饮食日记 | 🎁 心愿抽奖');
+    })();
+</script>
+</body>
+</html>
